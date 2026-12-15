@@ -136,6 +136,10 @@ def parse_article(path: Path) -> dict:
             f"Every article needs {', '.join(REQUIRED_FIELDS)} "
             f"(dek is optional).")
     for field in REQUIRED_FIELDS:
+        # `bio: false` is a decision, not a gap: this contributor has no
+        # bio, and the end card is left out (see render.article_html).
+        if field == "bio" and meta[field] is False:
+            continue
         if not str(meta[field] or "").strip():
             meta[field] = TODO
 
@@ -310,7 +314,8 @@ SHADOW_PAD = 0.06
 
 
 def derive_mark_shadow(issue_dir: Path, src_rel: str,
-                       mark_alpha: float = 1.0, suffix: str = "") -> str:
+                       mark_alpha: float = 1.0, suffix: str = "",
+                       rgb=None, strength: float = 1.0) -> str:
     """The wordmark with a small drop shadow baked in, for the covers.
 
     WeasyPrint has no `filter: drop-shadow`, and `box-shadow` on an <img>
@@ -330,13 +335,20 @@ def derive_mark_shadow(issue_dir: Path, src_rel: str,
     canvas = (w + 2 * pad, h + 2 * pad)
 
     shadow = Image.new("RGBA", canvas, (0, 0, 0, 0))
-    tint = Image.new("RGBA", canvas, (0, 0, 0, SHADOW_ALPHA))
+    tint = Image.new("RGBA", canvas,
+                     (0, 0, 0, round(SHADOW_ALPHA * max(0.0, min(strength, 1.0)))))
     mask = Image.new("L", canvas, 0)
     off = round(w * SHADOW_OFFSET)
     mask.paste(art.getchannel("A"), (pad + off, pad + off))
     mask = mask.filter(ImageFilter.GaussianBlur(w * SHADOW_BLUR))
     shadow.paste(tint, (0, 0), mask)
 
+    if rgb is not None:
+        # The artwork is a one-colour silhouette, so a colour is its alpha
+        # poured into a flat fill — the same trick as the contents variant.
+        flat = Image.new("RGBA", art.size, (*rgb, 0))
+        flat.putalpha(art.getchannel("A"))
+        art = flat
     if mark_alpha < 1.0:
         # Fade the MARK but not its shadow. Doing this with CSS opacity
         # fades both, which is what made the back cover's shadow vanish.
@@ -391,6 +403,79 @@ def resolve_geometry(issue: dict) -> dict:
     }
 
 
+# What the covers have always looked like. The back is quieter: the
+# wordmark and stamp are set at 55% so the art leads.
+COVER_TEXT_DEFAULTS = {
+    "cover":      {"color": "#ffffff", "opacity": 1.0, "shadow": 1.0},
+    "back_cover": {"color": "#ffffff", "opacity": 0.55, "shadow": 1.0},
+}
+COVER_TEXT_KEYS = {"color", "opacity", "shadow", "mark", "stamp",
+                   "stamp_color", "stamp_opacity", "stamp_shadow"}
+SIDES = ("top", "right", "bottom", "left")
+HEX_RE = re.compile(r"^#([0-9a-fA-F]{6})$")
+
+
+def cover_text(spec: dict, key: str) -> dict:
+    """Read a cover's optional `text:` block.
+
+      text:
+        color: "#f4e9d0"        wordmark and stamp, any #rrggbb
+        opacity: 0.8            0-1; the back defaults to 0.55
+        shadow: 0.5             drop-shadow strength 0-1; 0 is none
+        mark:  {top: 38, right: 32}     pt from the trim edge; any two
+        stamp: {bottom: 54, left: 40}   of top/right/bottom/left
+        stamp_color / stamp_opacity / stamp_shadow
+                                the stamp alone; each defaults to the
+                                shared setting above
+
+    A typo is an error rather than something silently ignored — a setting
+    that does nothing looks exactly like a setting that was never made.
+    """
+    raw = spec.get("text") or {}
+    if not isinstance(raw, dict):
+        raise ContentError(f"issue.yaml: {key}.text must be a mapping")
+    unknown = set(raw) - COVER_TEXT_KEYS
+    if unknown:
+        raise ContentError(
+            f"issue.yaml: {key}.text has no setting {', '.join(sorted(unknown))}"
+            f" (it takes {', '.join(sorted(COVER_TEXT_KEYS))})")
+    t = {**COVER_TEXT_DEFAULTS[key], **{k: v for k, v in raw.items()
+                                         if k in ("color", "opacity", "shadow")}}
+    # The stamp follows the wordmark unless told otherwise: a busy or pale
+    # corner can want the stamp in a different ink from the mark above it.
+    for f in ("color", "opacity", "shadow"):
+        t[f"stamp_{f}"] = raw.get(f"stamp_{f}", t[f])
+    for f in ("color", "stamp_color"):
+        if not HEX_RE.match(str(t[f])):
+            raise ContentError(f"issue.yaml: {key}.text.{f} must be #rrggbb, "
+                               f"not {t[f]!r}")
+    h = HEX_RE.match(str(t["color"])).group(1)
+    t["rgb"] = tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    for f in ("opacity", "shadow", "stamp_opacity", "stamp_shadow"):
+        v = t[f]
+        if not isinstance(v, (int, float)) or not 0 <= v <= 1:
+            raise ContentError(f"issue.yaml: {key}.text.{f} must be 0 to 1")
+        t[f] = float(v)
+    for part in ("mark", "stamp"):
+        pos = raw.get(part)
+        if pos is None:
+            t[part] = None
+            continue
+        if not isinstance(pos, dict) or not pos or set(pos) - set(SIDES):
+            raise ContentError(
+                f"issue.yaml: {key}.text.{part} takes top/right/bottom/left "
+                f"in pt, e.g. {{bottom: 54, left: 40}}")
+        if ("top" in pos and "bottom" in pos) or ("left" in pos and "right" in pos):
+            raise ContentError(f"issue.yaml: {key}.text.{part}: give one of "
+                               f"top/bottom and one of left/right, not both")
+        for side, v in pos.items():
+            if not isinstance(v, (int, float)):
+                raise ContentError(
+                    f"issue.yaml: {key}.text.{part}.{side} must be a number of pt")
+        t[part] = {s_: float(pos[s_]) for s_ in SIDES if s_ in pos}
+    return t
+
+
 def load_issue(issue_dir: Path) -> dict:
     path = issue_dir / "issue.yaml"
     if not path.exists():
@@ -406,13 +491,20 @@ def load_issue(issue_dir: Path) -> dict:
     if not (issue_dir / art).exists():
         raise ContentError(f"issue.yaml: mark artwork not found: {art}")
     issue["mark"]["ink_image"] = derive_mark_variant(issue_dir, art)
-    issue["mark"]["shadow_image"] = derive_mark_shadow(issue_dir, art)
-    issue["mark"]["shadow_image_back"] = derive_mark_shadow(
-        issue_dir, art, mark_alpha=0.55, suffix="-back")
-
     for key in ("cover", "back_cover"):
         if not (issue.get(key) or {}).get("image"):
             raise ContentError(f"issue.yaml: {key}.image is required")
+
+    # Each cover's wordmark and stamp: colour, strength, shadow and place,
+    # from its optional `text:` block. Left out, both covers look exactly
+    # as they always have.
+    for key, slot, suffix in (("cover", "shadow_image", ""),
+                              ("back_cover", "shadow_image_back", "-back")):
+        t = cover_text(issue[key], key)
+        issue[key]["text"] = t
+        issue["mark"][slot] = derive_mark_shadow(
+            issue_dir, art, mark_alpha=t["opacity"], suffix=suffix,
+            rgb=t["rgb"], strength=t["shadow"])
 
     about = issue.get("about")
     if about and about.get("pdf_url"):

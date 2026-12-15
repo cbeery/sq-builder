@@ -142,6 +142,9 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
                  white-space: nowrap;
                  transform: translate(2.1pt, 2.1pt); color: rgba(0, 0, 0, 0.16); }
 .stamp span { position: relative; z-index: 2; }
+/* Shadow strength from the cover's `text.shadow` setting, 0 to 1. The
+   three copies fade together; at 0 they vanish and the stamp is flat. */
+.stamp::before, .stamp::after, .stamp i { opacity: var(--stamp-shadow, 1); }
 
 .back .stamp { font-size: 16pt; }
 
@@ -193,6 +196,11 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
 .contents-foot { position: absolute; bottom: 0; left: 0; right: 0;
                  text-align: center; }
 .colophon { font-family: var(--cond-face); font-size: 9pt; color: var(--ink); }
+/* Photo credits for the covers, quieter than the colophon beneath them. */
+.cover-credits { font-family: var(--cond-face); font-size: 7.5pt;
+                 color: var(--muted); margin-bottom: 6pt; }
+.cover-credits b { font-weight: 600; }
+.cover-credits .cc + .cc::before { content: "  \00B7  "; white-space: pre; }
 
 /* On the about page the hierarchy runs the other way to the contents:
    the masthead leads and the subtitle sits under it. */

@@ -550,3 +550,118 @@ def test_no_qr_anywhere_but_the_about_page(issue_dir):
         issue_dir, "  pdf_url: https://example.com/x.pdf\n"))
     html = article_html(issue, issue["articles"][0])
     assert "qr" not in html.lower()
+
+
+def test_cover_credits_print_on_the_contents_page(issue_dir, tmp_path):
+    """Cover art is credited at the foot of the contents page, never on the
+    cover itself, and only for the covers that name a credit."""
+    from sq.content import load_issue
+    from sq.render import contents_page, cover_page
+
+    d = issue_dir()
+    y = (d / "issue.yaml").read_text().replace(
+        "  image: images/plate.jpg\n  focus: center\nback_cover",
+        "  image: images/plate.jpg\n  focus: center\n"
+        "  credit: A. Painter (@apainter), via *Somewhere*\nback_cover", 1)
+    (d / "issue.yaml").write_text(y)
+    issue = load_issue(d)
+
+    toc = contents_page(issue)
+    assert "Cover:" in toc and "A. Painter (@apainter)" in toc
+    assert "<em>Somewhere</em>" in toc
+    assert "Back cover:" not in toc
+    assert "apainter" not in cover_page(issue, "cover", "front", "X", 100)
+
+    text = PdfReader(str(build(d, tmp_path / "out"))).pages[2].extract_text()
+    assert "A. Painter (@apainter)" in text
+
+
+def test_no_cover_credit_no_credit_line(issue_dir):
+    from sq.content import load_issue
+    from sq.render import contents_page
+
+    assert "cover-credits" not in contents_page(load_issue(issue_dir()))
+
+
+def test_bio_false_drops_the_card_and_passes_preflight(issue_dir):
+    """`bio: false` says a contributor deliberately has no bio: no card is
+    printed, and preflight has no TODO to fail on. An empty bio still
+    becomes TODO, so a forgotten one cannot slip through the same way."""
+    from sq.content import TODO, load_issue
+    from sq.render import article_html
+
+    d = issue_dir()
+    art = d / "articles/01-a.md"
+    src = art.read_text()
+    import re as _re
+    assert _re.search(r"^bio:.*$", src, _re.M)
+    art.write_text(_re.sub(r"^bio:.*$", "bio: false", src, count=1, flags=_re.M))
+    issue = load_issue(d)
+    a = issue["articles"][0]
+    assert a["bio"] is False
+    assert 'class="bio"' not in article_html(issue, a)
+
+    art.write_text(_re.sub(r"^bio:.*$", "bio:", src, count=1, flags=_re.M))
+    assert load_issue(d)["articles"][0]["bio"] == TODO
+
+
+def _with_back_text(d, text_yaml):
+    y = (d / "issue.yaml").read_text()
+    marker = "back_cover:\n  image: images/plate.jpg\n  focus: center\n"
+    assert marker in y
+    (d / "issue.yaml").write_text(y.replace(marker, marker + text_yaml, 1))
+
+
+def test_cover_text_recolours_and_moves_the_back_cover(issue_dir):
+    from PIL import Image as _Image
+    from sq.content import load_issue
+    from sq.render import cover_page
+
+    d = issue_dir()
+    _with_back_text(d, "  text:\n    color: \"#ff0000\"\n    opacity: 1\n"
+                       "    shadow: 0\n    mark: {bottom: 30, left: 20}\n"
+                       "    stamp: {top: 50, right: 40}\n")
+    issue = load_issue(d)
+    html = cover_page(issue, "back_cover", "back", "Hi", 120)
+    assert "bottom:30pt;left:20pt;" in html and "top:auto;" in html
+    assert "top:50pt;right:40pt;" in html
+    assert "color:#ff0000" in html and "--stamp-shadow:0" in html
+
+    mark = _Image.open(d / issue["mark"]["shadow_image_back"]).convert("RGBA")
+    # with no shadow, every visible pixel is the glyph, in the new colour
+    px = [mark.getpixel((x, y)) for x in range(mark.width)
+          for y in range(mark.height) if mark.getpixel((x, y))[3] > 0]
+    assert px and all(p[:3] == (255, 0, 0) for p in px), "mark not recoloured"
+
+
+def test_cover_text_typo_is_an_error(issue_dir):
+    from sq.content import ContentError, load_issue
+
+    d = issue_dir()
+    _with_back_text(d, "  text:\n    colour: \"#ff0000\"\n")
+    with pytest.raises(ContentError, match="no setting colour"):
+        load_issue(d)
+
+
+def test_front_cover_text_is_untouched_by_back_settings(issue_dir):
+    from sq.content import load_issue
+    from sq.render import cover_page
+
+    d = issue_dir()
+    _with_back_text(d, "  text:\n    color: \"#ff0000\"\n")
+    issue = load_issue(d)
+    front = cover_page(issue, "cover", "front", "X", 100)
+    assert "color:#ffffff;opacity:1;" in front
+
+
+def test_stamp_can_take_its_own_colour(issue_dir):
+    from sq.content import load_issue
+    from sq.render import cover_page
+
+    d = issue_dir()
+    _with_back_text(d, "  text:\n    color: \"#ffffff\"\n"
+                       "    stamp_color: \"#222222\"\n    stamp_shadow: 0\n")
+    issue = load_issue(d)
+    html = cover_page(issue, "back_cover", "back", "Hi", 120)
+    assert "color:#222222;opacity:0.55;--stamp-shadow:0;" in html
+    assert issue["back_cover"]["text"]["rgb"] == (255, 255, 255)

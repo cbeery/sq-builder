@@ -16,6 +16,23 @@ mark:
 # stamp over the top. Supply roughly ${ideal_px} px
 # (${ideal_in} in at 300 ppi) so nothing is lost to the crop.
 # focus: center | top | bottom | left | right | "50% 30%"
+# text: optional, either cover — the SQ wordmark and the stamp line over
+#   the art. Leave it out for the standard look. Any setting can be
+#   given on its own:
+#   text:
+#     color: "#f4e9d0"            both, as #rrggbb (default white)
+#     opacity: 0.8                0-1 (front 1, back 0.55)
+#     shadow: 0.5                 drop shadow 0-1; 0 is none (default 1)
+#     mark:  {top: 38, right: 32}     pt in from the trim edge: one of
+#     stamp: {bottom: 54, left: 40}   top/bottom and one of left/right
+#     stamp_color: "#2b2118"      the stamp alone, if it wants a different
+#     stamp_opacity / stamp_shadow  ink from the mark; each defaults to the
+#                                   shared setting
+#   The stamp's words are `stamp:` on the cover itself; the back's
+#   default is the issue's subtitle.
+# credit: optional, printed at the foot of the contents page as
+#   "Cover: ..." / "Back cover: ...". *italics* work, e.g.
+#   credit: "Jane Doe (@janedoe), via *Some Magazine*"
 cover:
   image: images/cover.jpg
   focus: center

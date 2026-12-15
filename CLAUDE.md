@@ -63,6 +63,8 @@ stay that way.
   reports an acknowledged WARN rather than a standing FAIL nobody reads.
 - **Author bios are written by hand.** Never scraped, never inferred.
   `sq add` emits `bio: # TODO` and preflight FAILs on any `# TODO`.
+  A contributor with deliberately no bio (wire staff, usually) gets
+  `bio: false`, which drops the end card; an empty bio is still a TODO.
 - **Ingestion is paste-first.** The usual sources are paywalled or
   JS-rendered and cannot be fetched. `--url` is useful for metadata only.
 

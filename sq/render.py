@@ -85,7 +85,18 @@ def geometry_css(issue: dict, marks: str = "none",
 
 # --- HTML emit -------------------------------------------------------------
 
-def mark_img(issue: dict, width_pt: float, back: bool = False) -> str:
+def place(pos) -> str:
+    """Inline position for a cover's mark or stamp. Every side is written,
+    the unused ones as auto, so the stylesheet's default corner cannot
+    leave a stray offset behind."""
+    if not pos:
+        return ""
+    return "".join(f"{s}:{pos[s]:g}pt;" if s in pos else f"{s}:auto;"
+                   for s in ("top", "right", "bottom", "left"))
+
+
+def mark_img(issue: dict, width_pt: float, back: bool = False,
+             style: str = "") -> str:
     """The wordmark is always supplied artwork. There is no type fallback —
     setting SQ in a substitute grotesque does not match the Mazzard
     original, so a missing file is an error, never something to paper over.
@@ -96,7 +107,7 @@ def mark_img(issue: dict, width_pt: float, back: bool = False) -> str:
     # clipped; widening by the same fraction keeps the glyph itself at
     # exactly width_pt
     placed = width_pt * (1 + 2 * SHADOW_PAD)
-    return (f'<div class="mark"><img class="markart" '
+    return (f'<div class="mark" style="{style}"><img class="markart" '
             f'style="width:{placed:g}pt" src="{e(art)}"></div>')
 
 
@@ -105,14 +116,22 @@ def cover_page(issue: dict, key: str, cls: str, stamp: str,
     spec = issue[key]
     focus = spec.get("focus", "center")
     stamp = spec.get("stamp", stamp)
+    t = spec.get("text") or {}
+    # The stamp's colour, strength and shadow come from the cover's `text:`
+    # settings (content.cover_text); the wordmark's are baked into its
+    # generated artwork, so only its position is set here.
+    sstyle = ""
+    if t:
+        sstyle = (f"color:{t['stamp_color']};opacity:{t['stamp_opacity']:g};"
+                  f"--stamp-shadow:{t['stamp_shadow']:g};{place(t.get('stamp'))}")
     return (f'<div class="bleed-page {cls}">'
             f'<img class="art" style="object-position:{e(focus)}" '
             f'src="{e(spec["image"])}">'
-            f'{mark_img(issue, mark_w, back=(cls == "back"))}'
+            f'{mark_img(issue, mark_w, back=(cls == "back"), style=place(t.get("mark")))}'
             # WeasyPrint has no text-shadow, so the stamp's shadow is two
             # offset copies drawn from data-text beneath the real words —
             # the nearest thing to the blur baked into the wordmark.
-            f'<div class="stamp" data-text="{e(stamp)}">'
+            f'<div class="stamp" style="{sstyle}" data-text="{e(stamp)}">'
             f'<i>{e(stamp)}</i><span>{e(stamp)}</span></div>'
             f'</div>')
 
@@ -136,6 +155,16 @@ def contents_page(issue: dict) -> str:
                  f'<a href="#{art["slug"]}"></a></div>'
                  f'<div class="url">{e(art["url"])}</div></div>')
     h.append('<div class="contents-foot">')
+    # Cover credits sit on the contents page, as magazines usually put
+    # them: the covers themselves carry nothing but the art, the mark and
+    # the stamp. Each is optional; with neither, nothing is drawn.
+    credits = [(label, (issue.get(key) or {}).get("credit"))
+               for key, label in (("cover", "Cover"),
+                                  ("back_cover", "Back cover"))]
+    credits = [f'<span class="cc"><b>{label}:</b> {inline(c)}</span>'
+               for label, c in credits if c]
+    if credits:
+        h.append(f'<div class="cover-credits">{"".join(credits)}</div>')
     # inline() so the colophon can emphasise a phrase, as Summer's did
     h.append(f'<div class="colophon">{inline(issue.get("colophon", ""))}</div>')
     h.append("</div></div>")
@@ -312,8 +341,13 @@ def article_html(issue: dict, art: dict) -> str:
             n += 1
             out.append(figure_html(issue, b, f'fig-{art["slug"]}-{n}'))
 
-    out.append(f'<div class="bio"><div class="name">{e(art["author"])}</div>'
-               f'<div class="text">{inline(art["bio"])}</div></div>')
+    # `bio: false` is the recorded decision that a contributor has none —
+    # wire reporters, usually — and the card goes with it rather than
+    # printing a name alone under a byline that already gave it. An empty
+    # bio is not that decision: it parses to TODO and preflight FAILs.
+    if art["bio"] is not False:
+        out.append(f'<div class="bio"><div class="name">{e(art["author"])}</div>'
+                   f'<div class="text">{inline(art["bio"])}</div></div>')
     out.append("</section>")
     return "\n".join(out)
 
