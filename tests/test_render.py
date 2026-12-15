@@ -665,3 +665,91 @@ def test_stamp_can_take_its_own_colour(issue_dir):
     html = cover_page(issue, "back_cover", "back", "Hi", 120)
     assert "color:#222222;opacity:0.55;--stamp-shadow:0;" in html
     assert issue["back_cover"]["text"]["rgb"] == (255, 255, 255)
+
+
+def test_markdown_links_become_live_pdf_links(issue_dir, tmp_path):
+    """A credit like `Name ([@handle](https://...))` is a clickable link in
+    the PDF, and the page shows only the words."""
+    from sq.render import inline
+
+    html = inline("Jane ([@jane](https://example.com/jane?a=1&b=2)) *x*")
+    assert '<a href="https://example.com/jane?a=1&amp;b=2">@jane</a>' in html
+    assert "<em>x</em>" in html
+    assert inline("[not a link] (here)") == "[not a link] (here)"
+
+    d = issue_dir()
+    y = (d / "issue.yaml").read_text().replace(
+        "  image: images/plate.jpg\n  focus: center\nback_cover",
+        "  image: images/plate.jpg\n  focus: center\n"
+        "  credit: \"A. Painter ([@apainter](https://example.com/ap))\"\n"
+        "back_cover", 1)
+    (d / "issue.yaml").write_text(y)
+    pdf = build(d, tmp_path / "out")
+    uris = [a.get_object()["/A"].get("/URI")
+            for page in PdfReader(str(pdf)).pages
+            for a in (page.get("/Annots") or [])
+            if a.get_object().get("/A")]
+    assert "https://example.com/ap" in uris
+
+
+def _grouped(d, title="A Group"):
+    """Turn the fixture into three articles, the last two grouped."""
+    src = (d / "articles/01-a.md").read_text()
+    for n in (2, 3):
+        (d / f"articles/0{n}-a.md").write_text(
+            src.replace("A Title Here", f"Grouped Title {n}"))
+    y = (d / "issue.yaml").read_text().replace(
+        "articles:\n  - articles/01-a.md\n",
+        "articles:\n  - articles/01-a.md\n"
+        f"  - group: {title}\n    articles:\n"
+        "      - articles/02-a.md\n      - articles/03-a.md\n")
+    (d / "issue.yaml").write_text(y)
+    return d
+
+
+def test_group_heads_the_contents_and_kicks_each_article(issue_dir, tmp_path):
+    from sq.content import load_issue
+    from sq.render import article_html, contents_page
+
+    d = _grouped(issue_dir(), "Final *Week*")
+    issue = load_issue(d)
+    arts = issue["articles"]
+    assert [a.get("group", {}).get("n") for a in arts] == [None, 1, 2]
+
+    toc = contents_page(issue)
+    assert toc.count('class="toc-group"') == 1
+    assert toc.index("toc-group") < toc.index("Grouped Title 2")
+    assert toc.count("in-group") == 2
+    assert "Final <em>Week</em>" in toc
+
+    assert 'class="kicker"' not in article_html(issue, arts[0])
+    k = article_html(issue, arts[2])
+    assert 'class="kicker">Final <em>Week</em><span class="of">2 of 2</span>' in k
+
+    text = "\n".join(p.extract_text() for p in
+                     PdfReader(str(build(d, tmp_path / "out"))).pages)
+    # the kicker is set in capitals, so that is how the PDF's text reads
+    assert "FINAL WEEK" in text and "2 OF 2" in text
+
+
+def test_a_malformed_group_is_an_error(issue_dir):
+    from sq.content import ContentError, load_issue
+
+    d = issue_dir()
+    y = (d / "issue.yaml").read_text().replace(
+        "  - articles/01-a.md\n",
+        "  - group: Nested\n    articles:\n      - group: No\n")
+    (d / "issue.yaml").write_text(y)
+    with pytest.raises(ContentError, match="do not nest"):
+        load_issue(d)
+
+
+def test_sq_add_appends_after_a_group(issue_dir):
+    import yaml as _yaml
+    from sq.ingest import append_to_issue
+
+    d = _grouped(issue_dir())
+    append_to_issue(d / "issue.yaml", "articles/04-new.md")
+    order = _yaml.safe_load((d / "issue.yaml").read_text())["articles"]
+    assert order[-1] == "articles/04-new.md"
+    assert order[1]["articles"] == ["articles/02-a.md", "articles/03-a.md"]

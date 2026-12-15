@@ -476,6 +476,46 @@ def cover_text(spec: dict, key: str) -> dict:
     return t
 
 
+def read_running_order(issue_dir: Path, entries: list) -> list:
+    """The `articles:` list, flattened, with any groups recorded on the
+    articles in them.
+
+      articles:
+        - articles/01-a.md
+        - group: The Final at the Old Gym
+          articles:
+            - articles/02-b.md
+            - articles/03-c.md
+
+    A group gathers consecutive articles under one heading on the
+    contents page and a kicker over each title. Groups do not nest.
+    """
+    out = []
+    for n, entry in enumerate(entries):
+        if isinstance(entry, str):
+            out.append(parse_article(issue_dir / entry))
+            continue
+        if not isinstance(entry, dict) or set(entry) != {"group", "articles"}:
+            raise ContentError(
+                f"issue.yaml: articles entry {n + 1} must be a path, or a group "
+                f"with exactly `group:` (its title) and `articles:` (a list)")
+        title, members = entry["group"], entry["articles"]
+        if not isinstance(title, str) or not title.strip():
+            raise ContentError(f"issue.yaml: articles entry {n + 1}: group "
+                               f"needs a title")
+        if (not isinstance(members, list) or not members
+                or not all(isinstance(m, str) for m in members)):
+            raise ContentError(
+                f"issue.yaml: group {title!r} needs a list of article paths "
+                f"(groups do not nest)")
+        for i, rel in enumerate(members):
+            art = parse_article(issue_dir / rel)
+            art["group"] = {"title": typographic(title.strip()),
+                            "n": i + 1, "of": len(members), "first": i == 0}
+            out.append(art)
+    return out
+
+
 def load_issue(issue_dir: Path) -> dict:
     path = issue_dir / "issue.yaml"
     if not path.exists():
@@ -511,8 +551,8 @@ def load_issue(issue_dir: Path) -> dict:
         about["qr_image"] = derive_qr(issue_dir, about["pdf_url"])
 
     issue["geometry"] = resolve_geometry(issue)
-    issue["articles"] = [parse_article(issue_dir / a)
-                         for a in (issue.get("articles") or [])]
+    issue["articles"] = read_running_order(issue_dir,
+                                           issue.get("articles") or [])
     return issue
 
 

@@ -25,6 +25,9 @@ GEOMETRY_IN = TEMPLATE_DIR / "geometry.css.in"
 
 INLINE_STRONG = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", re.S)
 INLINE_EM = re.compile(r"\*(?=\S)([^*]+?)(?<=\S)\*", re.S)
+# [text](https://...) — a live link in the PDF. Print shows only the text,
+# so the words must make sense on paper; the link is for the screen copy.
+INLINE_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 
 # The first visible character of a paragraph, skipping over any leading
 # markup, and taking an opening quote or bracket along with the letter the
@@ -59,9 +62,10 @@ def dropcap(html_text: str) -> str:
 
 def inline(t) -> str:
     """Escape, then re-enable the small inline vocabulary: **strong**, *em*,
-    and the {sc}...{/sc} small-caps marker that ingest.py leaves behind for
+    [text](url) links, and the {sc}...{/sc} small-caps marker that ingest.py leaves behind for
     sources that open sections with a capitalised run."""
     s = html.escape(str(t))
+    s = INLINE_LINK.sub(r'<a href="\2">\1</a>', s)
     s = INLINE_STRONG.sub(r"<strong>\1</strong>", s)
     s = INLINE_EM.sub(r"<em>\1</em>", s)
     return (s.replace("{sc}", '<span class="sc">')
@@ -147,7 +151,10 @@ def contents_page(issue: dict) -> str:
          f'<h1>{e(issue["issue"])}</h1><h2>Contents</h2>',
          '</div></div>']
     for art in issue["articles"]:
-        h.append('<div class="toc-entry">'
+        g = art.get("group")
+        if g and g["first"]:
+            h.append(f'<div class="toc-group">{inline(g["title"])}</div>')
+        h.append(f'<div class="toc-entry{" in-group" if g else ""}">'
                  f'<a class="t" href="#{art["slug"]}">{e(art["title"])}</a>'
                  f'<div class="meta">{e(art["author"])} &ndash; '
                  f'<i>{e(art["publication"])}</i> &ndash; '
@@ -305,8 +312,14 @@ def article_html(issue: dict, art: dict) -> str:
     if blocks and blocks[0]["type"] == "figure" and blocks[0]["float"] == "":
         lede, blocks = blocks[0], blocks[1:]
 
-    out = [f'<section class="article" id="{art["slug"]}">',
-           f'<h1>{inline(art["title"])}</h1>']
+    out = [f'<section class="article" id="{art["slug"]}">']
+    g = art.get("group")
+    if g:
+        # The group's title over each of its articles, with where this one
+        # falls in it, so a reader landing mid-issue sees they belong together.
+        part = f'<span class="of">{g["n"]} of {g["of"]}</span>' if g["of"] > 1 else ""
+        out.append(f'<div class="kicker">{inline(g["title"])}{part}</div>')
+    out.append(f'<h1>{inline(art["title"])}</h1>')
     if art.get("dek"):
         out.append(f'<p class="dek">{inline(art["dek"])}</p>')
     if lede:

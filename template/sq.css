@@ -173,6 +173,15 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
 }
 
 .toc-entry { margin-bottom: 24pt; }
+/* A group of articles: its title as a small accent heading over the
+   entries, which step in under it. */
+.toc-group {
+  font-family: var(--cond-face); font-weight: 700; font-size: 9pt;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent);
+  border-bottom: 0.5pt solid var(--accent); padding-bottom: 2pt;
+  margin: 4pt 0 10pt;
+}
+.toc-entry.in-group { margin-left: 12pt; }
 .toc-entry .t {
   font-family: var(--cond-face); font-weight: 700; font-size: 13pt;
   color: var(--ink); text-decoration: none; display: block;
@@ -251,6 +260,14 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
 
 /* --- article ----------------------------------------------------------- */
 .article { break-before: page; }
+/* A grouped article's kicker: the group's title over the headline. */
+.article .kicker {
+  font-family: var(--cond-face); font-weight: 700; font-size: 8.5pt;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent);
+  margin: 0 0 4pt;
+}
+.article .kicker .of { color: var(--muted); font-weight: 400; }
+.article .kicker .of::before { content: "  \00B7  "; white-space: pre; color: var(--muted); }
 .article h1 {
   font-family: var(--cond-face); font-weight: 700; font-size: 21pt;
   line-height: 1.1; margin: 0 0 5pt;
@@ -476,8 +493,13 @@ table.sqtable tbody tr:nth-last-child(-n+2) { break-before: avoid; }
 /* --- inline emphasis ---------------------------------------------------- */
 em { font-style: italic; }
 strong { font-weight: 700; }
+/* Links are live in the PDF but must not look like links on paper. */
+a { color: inherit; text-decoration: none; }
 
-.bio { margin-top: 22pt; border-top: 0.5pt dotted var(--muted); padding-top: 6pt; }
+/* The end card stays in one piece, and takes the article's last lines
+   with it rather than standing alone at the top of a page. */
+.bio { margin-top: 22pt; border-top: 0.5pt dotted var(--muted); padding-top: 6pt;
+       break-inside: avoid; break-before: avoid; }
 .bio .name { font-family: var(--cond-face); font-weight: 700; font-size: 11pt; }
 .bio .text { font-size: 9pt; font-style: italic; color: var(--muted); margin-top: 2pt; }
 
