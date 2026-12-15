@@ -265,9 +265,11 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
   font-size: 9.5pt; line-height: 13.5pt; color: var(--muted);
   margin: 4pt 0 16pt;
 }
-.link-entry { min-height: 58pt; margin-bottom: 24pt; break-inside: avoid; }
+.link-entry { min-height: 52pt; margin-bottom: 24pt; break-inside: avoid; }
 .link-entry.in-group { margin-left: 12pt; }
-.link-entry img { width: 58pt; float: left; margin: -6pt 8pt 0 -6pt; }
+/* The code image carries its own quiet zone, so no negative margin:
+   the white around it is part of what makes it scan. */
+.link-entry img { width: 52pt; float: left; margin: -4pt 12pt 0 0; }
 .link-entry .t {
   font-family: var(--cond-face); font-weight: 700; font-size: 12pt;
   line-height: 1.2; margin: 2pt 0 4pt 64pt;
