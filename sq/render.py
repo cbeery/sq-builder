@@ -157,7 +157,8 @@ def contents_page(issue: dict) -> str:
          '<div class="contents-head">',
          f'<img class="contents-mark" src="{e(issue["mark"]["ink_image"])}">',
          '<div class="contents-title">',
-         f'<h1>{e(issue["issue"])}{volno(issue)}</h1><h2>Contents</h2>',
+         # The page's name leads; the issue line sits beneath it.
+         f'<h2>Contents</h2><h1>{e(issue["issue"])}{volno(issue)}</h1>',
          '</div></div>']
     for art in issue["articles"]:
         g = art.get("group")
@@ -213,6 +214,37 @@ DEFAULT_ABOUT = [
      "number to type into the printer's order form, which is not the same "
      "as the number of pages in the file."),
 ]
+
+
+def links_page(issue: dict) -> str:
+    """Read online: a QR code for every article, for readers who want the
+    piece where it was first published. It faces the about page, and is
+    the only place besides it that a QR code may appear."""
+    cfg = issue["links"]
+    h = ['<div class="links" id="links-page">',
+         '<div class="contents-head">',
+         f'<img class="contents-mark" src="{e(issue["mark"]["ink_image"])}">',
+         '<div class="contents-title">',
+         f'<h2>{e(cfg.get("heading", "Read online"))}</h2>',
+         f'<h1>{e(cfg.get("subheading", issue["issue"]))}</h1>',
+         '</div></div>',
+         '<p class="links-note">'
+         + inline(cfg.get("note", "Point a phone’s camera at a code to open "
+                                  "the article where it was first published."))
+         + '</p>']
+    for art in issue["articles"]:
+        g = art.get("group")
+        if g and g["first"]:
+            h.append(f'<div class="toc-group">{inline(g["title"])}</div>')
+        h.append(f'<div class="link-entry{" in-group" if g else ""}">'
+                 f'<img src="{e(art["qr_image"])}">'
+                 f'<div class="t">{inline(art["title"])}</div>'
+                 f'<div class="meta">{e(art["author"])} &ndash; '
+                 f'<i>{e(art["publication"])}</i></div>'
+                 f'<div class="url"><a href="{e(art["url"])}">{e(art["url"])}</a></div>'
+                 '</div>')
+    h.append("</div>")
+    return "\n".join(h)
 
 
 def about_page(issue: dict) -> str:
@@ -397,6 +429,10 @@ def emit(issue: dict, filler_pages: int = 0) -> str:
     # last two leaves are always the blank and the back cover.
     for _ in range(filler_pages):
         h.append('<div class="filler">&nbsp;</div>')
+    # `links: true` loads as an empty mapping — present, so on.
+    if "links" in issue:
+        # Facing the about page, so the two close the issue as a spread.
+        h.append(links_page(issue))
     if issue.get("about"):
         # The about page is the last printed leaf: a recto, with the blank
         # verso behind it, then the blank inside the back cover, then the

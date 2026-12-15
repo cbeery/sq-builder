@@ -162,13 +162,13 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
   opacity: 0.42;
 }
 .contents-title { position: absolute; right: 0; top: 6pt; text-align: right; }
-.contents h1 {
+.contents h1, .links h1 {
   font-family: var(--cond-face); font-style: italic; font-weight: 400;
-  font-size: 11.5pt; color: var(--muted); margin: 0;
+  font-size: 11.5pt; color: var(--muted); margin: 7pt 0 0;
 }
-.contents h2 {
+.contents h2, .links h2 {
   font-family: var(--cond-face); font-style: italic; font-weight: 700;
-  font-size: 26pt; margin: 1pt 0 0;
+  font-size: 26pt; line-height: 1; margin: 0;
   color: var(--muted);
 }
 
@@ -238,9 +238,9 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
 .about .note p { font-size: 9.5pt; line-height: 13.5pt; margin: 0; }
 .about .issue-note h3 { color: var(--accent); }
 
-/* The one QR code in the magazine. Dropped from the byline cards after
-   Summer 2026 and not coming back there — this one exists so Stan can get
-   at the PDF on an iPad, and it sits with the instructions for doing it. */
+/* The about page's QR code, for the online copy of the issue. QR codes
+   were dropped from the byline cards after Summer 2026 and are not coming
+   back there; this one and the links page's are the only ones allowed. */
 .about-qr {
   position: absolute; bottom: 30pt; left: 0; right: 0;
   border-top: 0.5pt solid var(--rule); padding-top: 12pt;
@@ -257,6 +257,30 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
   font-family: var(--cond-face); font-size: 8pt; color: var(--muted);
   border-top: 0.5pt solid var(--rule); padding-top: 6pt;
 }
+
+/* The links page: a QR code per article. With the about page, the only
+   place a QR code may appear. It faces the about page at the back. */
+.links { page: nofolio; break-before: page; break-after: page; }
+.links-note {
+  font-size: 9.5pt; line-height: 13.5pt; color: var(--muted);
+  margin: 4pt 0 16pt;
+}
+.link-entry { min-height: 58pt; margin-bottom: 24pt; break-inside: avoid; }
+.link-entry.in-group { margin-left: 12pt; }
+.link-entry img { width: 58pt; float: left; margin: -6pt 8pt 0 -6pt; }
+.link-entry .t {
+  font-family: var(--cond-face); font-weight: 700; font-size: 12pt;
+  line-height: 1.2; margin: 2pt 0 4pt 64pt;
+}
+.link-entry .meta, .link-entry .url { margin-left: 64pt; }
+.link-entry .meta {
+  font-family: var(--cond-face); font-style: italic; font-size: 9.5pt;
+}
+.link-entry .url {
+  font-family: var(--cond-face); font-size: 6.5pt; color: var(--muted);
+  word-break: break-all; margin-top: 4pt; line-height: 1.4;
+}
+.link-entry .url a { color: inherit; text-decoration: none; }
 
 /* --- article ----------------------------------------------------------- */
 .article { break-before: page; }

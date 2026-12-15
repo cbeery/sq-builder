@@ -43,11 +43,13 @@ stay that way.
   cannot enforce this: floats are laid out with `page_is_empty=True`, so
   `break-inside: avoid` has nowhere to push a float and is ignored. The
   build detects the split and moves the figure, re-rendering until clean.
-- **No QR codes, with exactly one exception.** An early issue put them in
-  every byline card; that is discontinued and must not return, in byline
-  cards or anywhere in the articles. The single permitted QR is on the
-  about page, pointing at an online copy, and only when `about.pdf_url`
-  is set.
+- **QR codes in two places only.** An early issue put them in every
+  byline card; that is discontinued and must not return, in byline cards
+  or anywhere in the articles. The about page may carry one, pointing at
+  an online copy, when `about.pdf_url` is set. The optional links page
+  (`links:` in issue.yaml) carries one per article, pointing at where it
+  was first published; it faces the about page, at the back, out of the
+  reading. Nowhere else.
 - **The SQ wordmark is supplied artwork, never set in type.** It is
   Mazzard H Black with a distinctive angled Q tail; a substitute grotesque
   is visibly wrong. `mark.image` is required — missing artwork is a hard

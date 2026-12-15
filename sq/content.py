@@ -359,20 +359,20 @@ def derive_mark_shadow(issue_dir: Path, src_rel: str,
     return out_rel
 
 
-def derive_qr(issue_dir: Path, url: str) -> str:
-    """QR for the online copy, used on the about page and nowhere else.
-
-    QR codes were dropped from the byline cards after Summer 2026 and must
-    not come back there. This one is a deliberate exception: it is how Stan
-    gets at the PDF on an iPad, so it belongs with the instructions for
-    doing that.
+def derive_qr(issue_dir: Path, url: str, name: str = "about-qr") -> str:
+    """A QR code, for the two places the magazine allows one: the about
+    page (the online copy of the issue) and the optional links page (one
+    per article). Never in byline cards or article pages — they were
+    dropped from the byline cards after Summer 2026 and stay out.
     """
     import segno
-    out_rel = "generated/about-qr.png"
+    out_rel = f"generated/{name}.png"
     out = issue_dir / out_rel
     out.parent.mkdir(parents=True, exist_ok=True)
     # error correction M, so it still scans with the ink spread of a press
-    segno.make(url, error="m").save(str(out), scale=16, border=2,
+    # border 4 is the quiet zone the QR spec asks for; at the links page's
+    # small size, a narrower one made the densest codes fail to scan.
+    segno.make(url, error="m").save(str(out), scale=16, border=4,
                                     dark="#111111", light=None)
     return out_rel
 
@@ -564,6 +564,21 @@ def load_issue(issue_dir: Path) -> dict:
     issue["geometry"] = resolve_geometry(issue)
     issue["articles"] = read_running_order(issue_dir,
                                            issue.get("articles") or [])
+
+    # The optional links page: one QR per article, for readers who want
+    # the piece as it was first published. `links: true`, or a mapping to
+    # change its heading or note. Off unless asked for.
+    links = issue.pop("links", None)
+    if links:
+        if links is True:
+            links = {}
+        if not isinstance(links, dict) or set(links) - {"heading", "subheading", "note"}:
+            raise ContentError("issue.yaml: links is `true`, or a mapping of "
+                               "heading / subheading / note")
+        issue["links"] = links
+        for art in issue["articles"]:
+            art["qr_image"] = derive_qr(issue_dir, art["url"],
+                                        name=f"link-qr-{art['slug']}")
     return issue
 
 

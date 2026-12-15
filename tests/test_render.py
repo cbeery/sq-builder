@@ -772,3 +772,58 @@ def test_volume_and_number_follow_the_issue_name(issue_dir):
                                             "issue: Test 2099\nvolume: 2\n"))
     with pytest.raises(ContentError, match="together"):
         load_issue(d)
+
+
+def test_links_page_is_off_unless_asked_for(issue_dir):
+    from sq.content import load_issue
+    from sq.render import emit
+
+    html = emit(load_issue(issue_dir()))
+    assert "links-page" not in html and "link-qr" not in html
+
+
+def test_links_page_has_a_qr_per_article_and_faces_the_about_page(issue_dir, tmp_path):
+    from sq.content import ContentError, load_issue
+    from sq.render import emit, links_page
+
+    d = _grouped(issue_dir())
+    y = (d / "issue.yaml").read_text()
+    (d / "issue.yaml").write_text(
+        "links:\n  note: Scan *me*.\n"
+        "about:\n  heading: Stan Quarterly\n  notes: Hi.\n" + y)
+    issue = load_issue(d)
+    page = links_page(issue)
+    assert page.count("<img src=\"generated/link-qr-") == 3
+    assert page.count('class="toc-group"') == 1
+    assert "Scan <em>me</em>." in page
+    for art in issue["articles"]:
+        assert (d / art["qr_image"]).exists()
+
+    html = emit(issue)
+    assert html.index("links-page") < html.index("about-page")
+
+    reader = PdfReader(str(build(d, tmp_path / "out")))
+    assert len(reader.pages) % 4 == 0
+    texts = [p.extract_text() or "" for p in reader.pages]
+    at_links = next(i for i, t in enumerate(texts) if "Read online" in t)
+    at_about = next(i for i, t in enumerate(texts) if "Hi." in t)
+    assert at_about == at_links + 1, "links page should face the about page"
+    assert at_about % 2 == 0, "about page is a recto (odd page number)"
+
+    (d / "issue.yaml").write_text("links:\n  colour: red\n" + y)
+    with pytest.raises(ContentError, match="links"):
+        load_issue(d)
+
+
+def test_links_true_turns_the_page_on(issue_dir):
+    """The plain `links: true` form — an empty set of options — must still
+    switch the page on, and `links: false` must not."""
+    from sq.content import load_issue
+    from sq.render import emit
+
+    d = issue_dir()
+    y = (d / "issue.yaml").read_text()
+    (d / "issue.yaml").write_text("links: true\n" + y)
+    assert "links-page" in emit(load_issue(d))
+    (d / "issue.yaml").write_text("links: false\n" + y)
+    assert "links-page" not in emit(load_issue(d))
