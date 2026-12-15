@@ -753,3 +753,22 @@ def test_sq_add_appends_after_a_group(issue_dir):
     order = _yaml.safe_load((d / "issue.yaml").read_text())["articles"]
     assert order[-1] == "articles/04-new.md"
     assert order[1]["articles"] == ["articles/02-a.md", "articles/03-a.md"]
+
+
+def test_volume_and_number_follow_the_issue_name(issue_dir):
+    from sq.content import ContentError, load_issue
+    from sq.render import contents_page
+
+    d = issue_dir()
+    assert "Vol." not in contents_page(load_issue(d))
+
+    y = (d / "issue.yaml").read_text()
+    (d / "issue.yaml").write_text(y.replace("issue: Test 2099\n",
+                                            "issue: Test 2099\nvolume: 2\nnumber: 1\n"))
+    toc = contents_page(load_issue(d))
+    assert "Test 2099<span class=\"volno\"> &middot; Vol.&nbsp;2, No.&nbsp;1</span>" in toc
+
+    (d / "issue.yaml").write_text(y.replace("issue: Test 2099\n",
+                                            "issue: Test 2099\nvolume: 2\n"))
+    with pytest.raises(ContentError, match="together"):
+        load_issue(d)

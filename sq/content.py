@@ -531,6 +531,17 @@ def load_issue(issue_dir: Path) -> dict:
     if not (issue_dir / art).exists():
         raise ContentError(f"issue.yaml: mark artwork not found: {art}")
     issue["mark"]["ink_image"] = derive_mark_variant(issue_dir, art)
+    # Volume and issue number: optional, but a pair. Volume 1 was 2026.
+    vol, num = issue.get("volume"), issue.get("number")
+    if (vol is None) != (num is None):
+        raise ContentError("issue.yaml: give volume and number together, "
+                           "or neither")
+    for name, v in (("volume", vol), ("number", num)):
+        if v is not None and (not isinstance(v, int) or isinstance(v, bool)
+                              or v < 1):
+            raise ContentError(f"issue.yaml: {name} must be a whole number "
+                               f"from 1, not {v!r}")
+
     for key in ("cover", "back_cover"):
         if not (issue.get(key) or {}).get("image"):
             raise ContentError(f"issue.yaml: {key}.image is required")

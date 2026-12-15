@@ -140,6 +140,15 @@ def cover_page(issue: dict, key: str, cls: str, stamp: str,
             f'</div>')
 
 
+def volno(issue: dict) -> str:
+    """` · Vol. 2, No. 1` after the issue name, when the issue sets
+    `volume` and `number`; nothing when it doesn't."""
+    if not issue.get("volume"):
+        return ""
+    return (f'<span class="volno"> &middot; Vol.&nbsp;{issue["volume"]}, '
+            f'No.&nbsp;{issue["number"]}</span>')
+
+
 def contents_page(issue: dict) -> str:
     # Arranged the way Summer 2026 was laid out by hand: the wordmark large
     # and grey at the top left, the issue name and "Contents" ranged right
@@ -148,7 +157,7 @@ def contents_page(issue: dict) -> str:
          '<div class="contents-head">',
          f'<img class="contents-mark" src="{e(issue["mark"]["ink_image"])}">',
          '<div class="contents-title">',
-         f'<h1>{e(issue["issue"])}</h1><h2>Contents</h2>',
+         f'<h1>{e(issue["issue"])}{volno(issue)}</h1><h2>Contents</h2>',
          '</div></div>']
     for art in issue["articles"]:
         g = art.get("group")

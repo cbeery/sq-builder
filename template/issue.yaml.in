@@ -2,6 +2,11 @@ title: Stan Quarterly
 abbr: SQ
 issue: ${issue_name}
 subtitle: Compiled by Curt, for Stan
+# Volume and issue number, printed on the contents page after the
+# issue name ("Winter 2027 · Vol. 2, No. 1"). A volume is a
+# calendar year: Vol. 1 was 2026. Leave both out to print neither.
+# volume: 2
+# number: 1
 colophon: All content reprinted without permission. Oh well.
 
 # The SQ wordmark is ALWAYS supplied artwork, never set in type. It is
