@@ -161,6 +161,27 @@ the artwork genuinely looks like on paper. If the service quietly
 improves it, the decision about the second copy is made on a different
 image. Check the cover thumbnail before confirming.
 
+### Timing the delivery: it comes UPS, and you choose the ship date
+
+**Mixam ships by UPS, not USPS.** Every order so far has (Ground for the
+proof, 3 Day Select for Stan's). A USPS Hold Mail does not touch it: the
+box is left at the door while you're away.
+
+**Order to door is about twelve days.** The Fall 2026 proof was
+confirmed on a Friday, shipped the next Friday, and was due the
+Wednesday after. Holiday weeks will be slower.
+
+**You can pick a later ship date.** The quote and the reorder modal show
+price cards by ship date, and the later ones are usually the cheaper.
+To have a copy arrive after a trip rather than during it, order early
+and choose a card that ships just before you're back. It costs less
+than waiting, and the order is in. Note that the ship date also slips
+if you confirm after the 4pm CT cut-off.
+
+Once there's a tracking number, a UPS My Choice account (free) can
+reroute the box to a UPS Access Point to wait for you. That is a fix
+after the fact; the ship date is the plan.
+
 ## Order one: the proof copy, to yourself
 
 Do this with the runbook open. It takes about fifteen minutes.
@@ -209,7 +230,8 @@ and it is the single easiest thing to get wrong.
 9. **Delivery address: yourself.**
 
 10. **Confirm.** Cut-off is 4pm CT on workdays; after that the ship date
-    moves.
+    moves. Away when it would land? Pick a later ship date — see
+    *Timing the delivery* above.
 
 ## Order two: Stan's copy
 
