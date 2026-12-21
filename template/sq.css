@@ -101,12 +101,14 @@ body {
 p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
 
 /* --- full-bleed pages -------------------------------------------------- */
+/* No `overflow: hidden` here: it clipped the art at the trim line and
+   left the 9pt bleed white on every cover through Winter 2027 (Mixam
+   flagged it). The art must run past the trim into the bleed. */
 .bleed-page {
   page: cover;
   position: relative;
   width: var(--trim-w);
   height: var(--trim-h);
-  overflow: hidden;
   break-after: page;
 }
 .bleed-page img.art {
