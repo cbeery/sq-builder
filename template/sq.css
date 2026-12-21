@@ -237,6 +237,13 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
 }
 .about .note p { font-size: 9.5pt; line-height: 13.5pt; margin: 0; }
 .about .issue-note h3 { color: var(--accent); }
+/* A web address on the about page: the condensed face the contents and
+   links pages use for URLs, in the accent. It may break only after a
+   slash; the renderer keeps each piece between slashes whole. */
+.about .note a {
+  font-family: var(--cond-face); color: var(--accent); text-decoration: none;
+}
+.about .note a .nb { white-space: nowrap; }
 
 /* The about page's QR code, for the online copy of the issue. QR codes
    were dropped from the byline cards after Summer 2026 and are not coming
@@ -267,7 +274,6 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
   margin: 4pt 0 16pt;
 }
 .link-entry { min-height: 46pt; margin-bottom: 24pt; break-inside: avoid; }
-.link-entry.in-group { margin-left: 12pt; }
 /* The code image carries its own quiet zone, so no negative margin:
    the white around it is part of what makes it scan. */
 /* 46pt is the floor: the densest code (a 45-module grid plus its 4-module

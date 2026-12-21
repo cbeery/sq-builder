@@ -794,7 +794,7 @@ def test_links_page_has_a_qr_per_article_and_faces_the_about_page(issue_dir, tmp
     issue = load_issue(d)
     page = links_page(issue)
     assert page.count("<img src=\"generated/link-qr-") == 3
-    assert page.count('class="toc-group"') == 1
+    assert 'toc-group' not in page and 'in-group' not in page, "links page is a plain list"
     assert "Scan <em>me</em>." in page
     for art in issue["articles"]:
         assert (d / art["qr_image"]).exists()
@@ -844,3 +844,20 @@ def test_links_page_credits_the_builder_unless_told_not_to(issue_dir):
 
     (d / "issue.yaml").write_text("links:\n  builder: false\n" + about + y)
     assert "links-foot" not in links_page(load_issue(d))
+
+
+def test_about_page_links_the_builder_repo(issue_dir):
+    """The repo address is a real link, so a reader opens the whole URL
+    rather than guessing it from text that wraps across lines."""
+    from sq.content import load_issue
+    from sq.render import about_page
+
+    d = issue_dir()
+    y = (d / "issue.yaml").read_text()
+    (d / "issue.yaml").write_text(
+        "about:\n  heading: SQ\n  builder_url: github.com/someone/builder\n" + y)
+    page = about_page(load_issue(d))
+    assert '<a href="https://github.com/someone/builder">' in page
+    # breaks only after a slash: each piece whole, joined by zero-width spaces
+    assert ('<span class="nb">github.com/</span>\u200b<span class="nb">someone/'
+            '</span>\u200b<span class="nb">builder</span></a>') in page

@@ -232,11 +232,10 @@ def links_page(issue: dict) -> str:
          + inline(cfg.get("note", "Point a phone’s camera at a code to open "
                                   "the article where it was first published."))
          + '</p>']
+    # A plain list in running order: groups head the contents page, but
+    # here they would only be furniture between a code and its title.
     for art in issue["articles"]:
-        g = art.get("group")
-        if g and g["first"]:
-            h.append(f'<div class="toc-group">{inline(g["title"])}</div>')
-        h.append(f'<div class="link-entry{" in-group" if g else ""}">'
+        h.append('<div class="link-entry">'
                  f'<img src="{e(art["qr_image"])}">'
                  f'<div class="t">{inline(art["title"])}</div>'
                  f'<div class="meta">{e(art["author"])} &ndash; '
@@ -272,15 +271,26 @@ def about_page(issue: dict) -> str:
 
     sections = cfg.get("sections") or DEFAULT_ABOUT
     builder = cfg.get("builder_url", "")
-    sections = [(t, x.replace("__BUILDER__", builder) if builder else
-                 x.replace(" The builder is open, at __BUILDER__.", ""))
-                for t, x in sections]
+    # A real link, not just the address as text: left as text, a PDF reader
+    # guesses the URL itself, and where the address wraps it guesses only
+    # the first line of it. It may break after a slash and nowhere else —
+    # each piece is kept whole, so "sq-builder" never splits at its hyphen.
+    link = ""
+    if builder:
+        url = builder if builder.startswith("http") else f"https://{builder}"
+        parts = [seg + "/" for seg in builder.split("/")[:-1]] + [builder.split("/")[-1]]
+        pieces = "\u200b".join(f'<span class="nb">{e(seg)}</span>' for seg in parts)
+        link = f'<a href="{e(url)}">{pieces}</a>'
+    else:
+        sections = [(t, x.replace(" The builder is open, at __BUILDER__.", ""))
+                    for t, x in sections]
     if isinstance(sections, dict):
         sections = list(sections.items())
     h.append('<div class="about-body">')
     for title, text in sections:
+        # the link goes in after inline(), which would escape its markup
         h.append(f'<div class="note"><h3>{inline(title)}</h3>'
-                 f'<p>{inline(text)}</p></div>')
+                 f'<p>{inline(text).replace("__BUILDER__", link)}</p></div>')
 
     if cfg.get("notes"):
         h.append(f'<div class="note issue-note">'
