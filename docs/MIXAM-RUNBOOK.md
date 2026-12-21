@@ -6,6 +6,41 @@ paths as a guide and the rules as the durable part.
 
 ---
 
+## Let Claude drive the site
+
+Mixam has no API or MCP server (checked December 2026), so ordering is
+browser work. It doesn't have to be *your* browser work: rather than
+Claude describing fifteen screens for you to reproduce, Claude can drive
+Mixam itself in the Claude app's built-in browser pane. Walking the
+steps by hand, screenshot by screenshot, is the fallback.
+
+**How it goes:**
+
+1. **You sign in to Mixam once** in the browser pane. Claude never types
+   a password.
+2. **Claude does the clicking**: opens the order (or the quote
+   calculator), sets quantity and the page count from `sq preflight`,
+   checks the specification against the last issue's `mixam.md`, sets or
+   corrects the delivery address, uploads the print PDF for a new order,
+   reads the artwork checks, and picks the ship date. It reads each
+   screen itself — no screenshots needed.
+3. **Claude stops before anything is placed** and states the item,
+   quantity, total, ship date and delivery address. **You say yes** —
+   then Claude confirms. Payment uses the card saved on the Mixam
+   account; Claude never sees or enters card details.
+4. Claude records the order number, file and fingerprint in the content
+   repo's `SHIPPED.md` and the issue's `mixam.md`.
+
+A **reorder** (Stan's copy after a proof) is the short case: Reorder on
+the proof order clones the file and spec, so it is quantity, delivery
+address and confirm. A **new order** (a proof of a new issue) is the
+long one: the whole quote calculator plus an upload.
+
+The rules below still apply whoever is clicking — especially the page
+count and the delivery address.
+
+---
+
 ## The one thing that will bite you
 
 **The page count you type into the calculator is not the number of pages in
