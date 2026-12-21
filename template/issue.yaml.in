@@ -75,12 +75,15 @@ theme:
   muted: "#6E6E6E"
   rule: "#D8D8D8"
 
-# Optional: a "Read online" page with a QR code for each article, facing
-# the about page at the back. Leave it out for no page. `true`, or set
-# its words:
-# links:
-#   heading: Read online
-#   note: Point a phone's camera at a code to open the article.
+# The "Read online" page: a QR code for each article, facing the about
+# page at the back, with a small one for the builder repo at its foot
+# (from about.builder_url). On by default; remove the line for no page,
+# or give a mapping to change its words or drop the builder code:
+#   links:
+#     heading: Read online
+#     note: Point a phone's camera at a code to open the article.
+#     builder: false
+links: true
 
 # The colophon page — how the issue is made. Always the last printed
 # leaf, on a right-hand page, and part of the fixed shape of every issue:

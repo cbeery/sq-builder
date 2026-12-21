@@ -827,3 +827,20 @@ def test_links_true_turns_the_page_on(issue_dir):
     assert "links-page" in emit(load_issue(d))
     (d / "issue.yaml").write_text("links: false\n" + y)
     assert "links-page" not in emit(load_issue(d))
+
+
+def test_links_page_credits_the_builder_unless_told_not_to(issue_dir):
+    from sq.content import load_issue
+    from sq.render import links_page
+
+    d = issue_dir()
+    y = (d / "issue.yaml").read_text()
+    about = "about:\n  heading: SQ\n  builder_url: github.com/someone/builder\n"
+    (d / "issue.yaml").write_text("links: true\n" + about + y)
+    issue = load_issue(d)
+    page = links_page(issue)
+    assert 'href="https://github.com/someone/builder">github.com/someone/builder</a>' in page
+    assert (d / issue["links"]["builder_qr"]).exists()
+
+    (d / "issue.yaml").write_text("links:\n  builder: false\n" + about + y)
+    assert "links-foot" not in links_page(load_issue(d))

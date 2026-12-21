@@ -47,9 +47,11 @@ stay that way.
   byline card; that is discontinued and must not return, in byline cards
   or anywhere in the articles. The about page may carry one, pointing at
   an online copy, when `about.pdf_url` is set. The optional links page
-  (`links:` in issue.yaml) carries one per article, pointing at where it
-  was first published; it faces the about page, at the back, out of the
-  reading. Nowhere else.
+  (`links:` in issue.yaml, on by default) carries one per article,
+  pointing at where it was first published, and a small one for this
+  repo at its foot; it faces the about page, at the back, out of the
+  reading. Nowhere else. The densest article code prints its dots at
+  0.30 mm — the floor for a phone to read it — so don't shrink them.
 - **The SQ wordmark is supplied artwork, never set in type.** It is
   Mazzard H Black with a distinctive angled Q tail; a substitute grotesque
   is visibly wrong. `mark.image` is required — missing artwork is a hard

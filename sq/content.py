@@ -572,9 +572,17 @@ def load_issue(issue_dir: Path) -> dict:
     if links:
         if links is True:
             links = {}
-        if not isinstance(links, dict) or set(links) - {"heading", "subheading", "note"}:
+        if not isinstance(links, dict) or set(links) - {"heading", "subheading",
+                                                         "note", "builder"}:
             raise ContentError("issue.yaml: links is `true`, or a mapping of "
-                               "heading / subheading / note")
+                               "heading / subheading / note / builder")
+        # The builder repo gets a small code at the foot of the page, from
+        # the about page's builder_url, unless `builder: false`.
+        builder = (issue.get("about") or {}).get("builder_url")
+        if builder and links.get("builder", True) is not False:
+            url = builder if builder.startswith("http") else f"https://{builder}"
+            links["builder_url"], links["builder_shown"] = url, builder
+            links["builder_qr"] = derive_qr(issue_dir, url, name="builder-qr")
         issue["links"] = links
         for art in issue["articles"]:
             art["qr_image"] = derive_qr(issue_dir, art["url"],

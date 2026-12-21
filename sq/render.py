@@ -243,6 +243,13 @@ def links_page(issue: dict) -> str:
                  f'<i>{e(art["publication"])}</i></div>'
                  f'<div class="url"><a href="{e(art["url"])}">{e(art["url"])}</a></div>'
                  '</div>')
+    if cfg.get("builder_qr"):
+        h.append('<div class="links-foot">'
+                 f'<img src="{e(cfg["builder_qr"])}">'
+                 '<p>How this magazine is made: the scripts and the stylesheet '
+                 'are open, at '
+                 f'<a href="{e(cfg["builder_url"])}">{e(cfg["builder_shown"])}</a>.'
+                 '</p></div>')
     h.append("</div>")
     return "\n".join(h)
 

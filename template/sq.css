@@ -260,21 +260,25 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
 
 /* The links page: a QR code per article. With the about page, the only
    place a QR code may appear. It faces the about page at the back. */
-.links { page: nofolio; break-before: page; break-after: page; }
+.links { page: nofolio; break-before: page; break-after: page;
+         height: var(--content-h); position: relative; }
 .links-note {
   font-size: 9.5pt; line-height: 13.5pt; color: var(--muted);
   margin: 4pt 0 16pt;
 }
-.link-entry { min-height: 52pt; margin-bottom: 24pt; break-inside: avoid; }
+.link-entry { min-height: 46pt; margin-bottom: 24pt; break-inside: avoid; }
 .link-entry.in-group { margin-left: 12pt; }
 /* The code image carries its own quiet zone, so no negative margin:
    the white around it is part of what makes it scan. */
-.link-entry img { width: 52pt; float: left; margin: -4pt 12pt 0 0; }
+/* 46pt is the floor: the densest code (a 45-module grid plus its 4-module
+   quiet zone) prints its dots at 0.30 mm, the smallest a phone reads
+   reliably. Shorter URLs are sparser codes, so they only get easier. */
+.link-entry img { width: 46pt; float: left; margin: -3pt 12pt 0 0; }
 .link-entry .t {
   font-family: var(--cond-face); font-weight: 700; font-size: 12pt;
-  line-height: 1.2; margin: 2pt 0 4pt 64pt;
+  line-height: 1.2; margin: 2pt 0 4pt 58pt;
 }
-.link-entry .meta, .link-entry .url { margin-left: 64pt; }
+.link-entry .meta, .link-entry .url { margin-left: 58pt; }
 .link-entry .meta {
   font-family: var(--cond-face); font-style: italic; font-size: 9.5pt;
 }
@@ -283,6 +287,16 @@ p { margin: 0 0 calc(var(--lead) * 0.72) 0; }
   word-break: break-all; margin-top: 4pt; line-height: 1.4;
 }
 .link-entry .url a { color: inherit; text-decoration: none; }
+/* The builder repo, at the foot of the links page: smaller and quieter
+   than the articles, in the about page's footer style. */
+.links-foot {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  border-top: 0.5pt solid var(--rule); padding-top: 8pt;
+  font-family: var(--cond-face); font-size: 8pt; color: var(--muted);
+}
+.links-foot img { width: 32pt; float: left; margin: -2pt 10pt 0 0; }
+.links-foot p { margin: 0 0 0 42pt; padding-top: 6pt; line-height: 1.35; }
+.links-foot a { color: inherit; text-decoration: none; }
 
 /* --- article ----------------------------------------------------------- */
 .article { break-before: page; }
